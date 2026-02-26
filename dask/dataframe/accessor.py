@@ -16,7 +16,10 @@ def _bind_method(cls, pd_cls, attr, min_version=None):
     func.__name__ = attr
     func.__qualname__ = f"{cls.__name__}.{attr}"
     try:
-        func.__wrapped__ = getattr(pd_cls, attr)
+        wrapped = getattr(pd_cls, attr)
+        if isinstance(wrapped, property):
+            wrapped = wrapped.fget
+        func.__wrapped__ = wrapped
     except Exception:
         pass
     setattr(cls, attr, derived_from(pd_cls, version=min_version)(func))
@@ -29,7 +32,10 @@ def _bind_property(cls, pd_cls, attr, min_version=None):
     func.__name__ = attr
     func.__qualname__ = f"{cls.__name__}.{attr}"
     try:
-        func.__wrapped__ = getattr(pd_cls, attr)
+        wrapped = getattr(pd_cls, attr)
+        if isinstance(wrapped, property):
+            wrapped = wrapped.fget
+        func.__wrapped__ = wrapped
     except Exception:
         pass
     setattr(cls, attr, property(derived_from(pd_cls, version=min_version)(func)))

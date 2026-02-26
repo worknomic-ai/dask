@@ -17,6 +17,7 @@ PANDAS_GT_200 = PANDAS_VERSION.major >= 2
 PANDAS_GT_201 = PANDAS_VERSION.release >= (2, 0, 1)
 PANDAS_GT_202 = PANDAS_VERSION.release >= (2, 0, 2)
 PANDAS_GT_210 = PANDAS_VERSION.release >= (2, 1, 0)
+PANDAS_GT_300 = PANDAS_VERSION.major >= 3
 
 import pandas.testing as tm
 

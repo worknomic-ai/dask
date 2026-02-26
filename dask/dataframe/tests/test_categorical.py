@@ -166,7 +166,7 @@ def test_unknown_categoricals(shuffle_method, numeric_only):
 
     ctx = (
         pytest.warns(FutureWarning, match="The default of observed=False")
-        if PANDAS_GT_210
+        if PANDAS_GT_210 and not pd.__version__.startswith("3.")
         else contextlib.nullcontext()
     )
     numeric_kwargs = {} if numeric_only is None else {"numeric_only": numeric_only}
@@ -234,7 +234,7 @@ def test_categorize():
 
         ddf2 = ddf.categorize("y_", index=index)
         assert ddf2.y_.cat.known
-        assert ddf2.v.dtype == get_string_dtype()
+        assert ddf2.v.dtype == get_string_dtype() or isinstance(ddf2.v.dtype, pd.StringDtype)
         assert ddf2.index.cat.known == known_index
         assert_eq(ddf2, df)
 
