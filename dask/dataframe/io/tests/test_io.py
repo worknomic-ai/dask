@@ -117,7 +117,18 @@ def test_from_array_with_record_dtype():
     assert (d.compute().to_records(index=False) == x).all()
 
 
-def test_from_pandas_dataframe():
+def test_from_pandas_immutability():
+    df = pd.DataFrame({"a": [1, 2, 3]})
+    ddf = dd.from_pandas(df, npartitions=2)
+    df.iloc[0, 0] = 99
+    assert ddf.compute().iloc[0, 0] == 1
+
+
+def test_from_pandas_series_immutability():
+    s = pd.Series([1, 2, 3], name="a")
+    ds = dd.from_pandas(s, npartitions=2)
+    s.iloc[0] = 99
+    assert ds.compute().iloc[0] == 1
     a = list("aaaaaaabbbbbbbbccccccc")
     df = pd.DataFrame(
         dict(a=a, b=np.random.randn(len(a))),

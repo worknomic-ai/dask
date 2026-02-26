@@ -2164,10 +2164,10 @@ Dask Name: {name}, {layers}"""
         if min_count:
             cond = self.notnull().sum(axis=axis) >= min_count
             if is_series_like(cond):
-                return result.where(cond, other=np.nan)
+                return result.where(cond, other=np.NaN)
             else:
                 return _scalar_binary(
-                    lambda x, y: result if x is y else np.nan, cond, True
+                    lambda x, y: result if x is y else np.NaN, cond, True
                 )
         else:
             return result
@@ -2194,10 +2194,10 @@ Dask Name: {name}, {layers}"""
         if min_count:
             cond = self.notnull().sum(axis=axis) >= min_count
             if is_series_like(cond):
-                return result.where(cond, other=np.nan)
+                return result.where(cond, other=np.NaN)
             else:
                 return _scalar_binary(
-                    lambda x, y: result if x is y else np.nan, cond, True
+                    lambda x, y: result if x is y else np.NaN, cond, True
                 )
         else:
             return result
@@ -3461,34 +3461,30 @@ Dask Name: {name}, {layers}"""
 
     @derived_from(pd.DataFrame)
     def astype(self, dtype):
-        if hasattr(dtype, "items"):
-            meta = self._meta.astype(dtype)
-            items = {k: pd.api.types.pandas_dtype(v) for k, v in dtype.items()}
+        # XXX: Pandas will segfault for empty dataframes when setting
+        # categorical dtypes. This operation isn't allowed currently anyway. We
+        # get the metadata with a non-empty frame to throw the error instead of
+        # segfaulting.
+        if (
+            is_dataframe_like(self._meta)
+            and not hasattr(dtype, "items")
+            and isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+        ):
+            meta = self._meta_nonempty.astype(dtype)
         else:
-            new_dtype = pd.api.types.pandas_dtype(dtype)
-            # XXX: Pandas will segfault for empty dataframes when setting
-            # categorical dtypes. This operation isn't allowed currently anyway.
-            # We get the metadata with a non-empty frame to throw the error
-            # instead of segfaulting.
-            use_nonempty = is_dataframe_like(self._meta) and isinstance(
-                new_dtype, pd.CategoricalDtype
-            )
-            meta = (
-                self._meta_nonempty.astype(dtype)
-                if use_nonempty
-                else self._meta.astype(dtype)
-            )
-            items = {None: new_dtype}
-
-        cols = [
-            k
-            for k, v in items.items()
-            if isinstance(v, pd.CategoricalDtype) and getattr(v, "categories", None) is None
-        ]
-        if cols:
-            meta = clear_known_categories(
-                meta, cols=cols if hasattr(dtype, "items") else None
-            )
+            meta = self._meta.astype(dtype)
+        if hasattr(dtype, "items"):
+            set_unknown = [
+                k
+                for k, v in dtype.items()
+                if (isinstance(pd.api.types.pandas_dtype(v), pd.CategoricalDtype))
+                and getattr(v, "categories", None) is None
+            ]
+            meta = clear_known_categories(meta, cols=set_unknown)
+        elif (
+            isinstance(pd.api.types.pandas_dtype(dtype), pd.CategoricalDtype)
+        ) and getattr(dtype, "categories", None) is None:
+            meta = clear_known_categories(meta)
         return self.map_partitions(
             M.astype, dtype=dtype, meta=meta, enforce_metadata=False
         )
@@ -3964,10 +3960,6 @@ Dask Name: {name}, {layers}""".format(
                 else:
                     res = res.clear_divisions()
             if inplace:
-                warnings.warn(
-                    "'inplace' argument for dask series will be removed in future versions",
-                    PendingDeprecationWarning,
-                )
                 self.dask = res.dask
                 self._name = res._name
                 self._divisions = res.divisions

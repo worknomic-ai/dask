@@ -135,3 +135,16 @@ def test_repeated_name_registration_warn():
     _register_command_ep(dummy_cli_2, one)
     with pytest.warns(UserWarning, match="While registering the command with name"):
         _register_command_ep(dummy_cli_2, two)
+
+
+def test_register_command_ep_error_warn():
+    from dask.cli import _register_command_ep
+
+    class BadEntryPoint:
+        name = "bad"
+
+        def load(self):
+            raise ImportError("Cannot load this")
+
+    with pytest.warns(UserWarning, match="Failed to load CLI entry point bad"):
+        _register_command_ep(dummy_cli_2, BadEntryPoint())
