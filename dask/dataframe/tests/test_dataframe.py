@@ -30,6 +30,7 @@ from dask.dataframe._compat import (
     PANDAS_GT_150,
     PANDAS_GT_200,
     PANDAS_GT_210,
+    PANDAS_GT_300,
     tm,
 )
 from dask.dataframe._pyarrow import to_pyarrow_string
@@ -397,10 +398,29 @@ def test_rename_series_method_2():
     assert_eq(res, s.rename(lambda x: x**2))
     assert not res.known_divisions
 
-    res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
+    with pytest.warns(FutureWarning, match="inplace"):
+        res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
     assert res is ds
     s.rename(lambda x: x**2, inplace=True)
     assert_eq(ds, s)
+
+
+def test_series_rename_inplace_warning():
+    s = pd.Series([1, 2, 3], name="x")
+    ds = dd.from_pandas(s, npartitions=2)
+
+    # Test renaming series name with scalar
+    with pytest.warns(FutureWarning, match="inplace"):
+        ds.rename("y", inplace=True)
+    assert ds.name == "y"
+
+    # Test renaming index with dict
+    with pytest.warns(FutureWarning, match="inplace"):
+        ds.rename({0: 10, 1: 20, 2: 30}, inplace=True)
+
+    # Test renaming index with callable
+    with pytest.warns(FutureWarning, match="inplace"):
+        ds.rename(lambda x: x + 1, inplace=True)
 
 
 @pytest.mark.parametrize(
@@ -1944,7 +1964,7 @@ def test_combine():
 
     first = lambda a, b: a
 
-    # You can add series with strings and nans but you can't add scalars 'a' + np.NaN
+    # You can add series with strings and nans but you can't add scalars 'a' + np.nan
     str_add = lambda a, b: a + b if a is not np.nan else a
 
     # DataFrame
@@ -2569,7 +2589,7 @@ def test_from_delayed_empty_meta_provided():
 def test_fillna_duplicate_index():
     @dask.delayed
     def f():
-        return pd.DataFrame(dict(a=[1.0], b=[np.NaN]))
+        return pd.DataFrame(dict(a=[1.0], b=[np.nan]))
 
     ddf = dd.from_delayed([f(), f()], meta=dict(a=float, b=float))
     ddf.b = ddf.b.fillna(ddf.a)
@@ -4327,7 +4347,7 @@ def test_idxmaxmin_numeric_only(func):
 
 def test_idxmaxmin_empty_partitions():
     df = pd.DataFrame(
-        {"a": [1, 2, 3], "b": [1.5, 2, 3], "c": [np.NaN] * 3, "d": [1, 2, np.NaN]}
+        {"a": [1, 2, 3], "b": [1.5, 2, 3], "c": [np.nan] * 3, "d": [1, 2, np.nan]}
     )
     empty = df.iloc[:0]
 
@@ -4948,7 +4968,7 @@ def test_to_timedelta():
         dd.to_timedelta(ds, unit="s").compute()
 
 
-@pytest.mark.parametrize("values", [[np.NaN, 0], [1, 1]])
+@pytest.mark.parametrize("values", [[np.nan, 0], [1, 1]])
 def test_isna(values):
     s = pd.Series(values)
     ds = dd.from_pandas(s, npartitions=2)
@@ -5580,7 +5600,7 @@ def test_attrs_series():
 
 
 @pytest.mark.xfail(
-    not PANDAS_GT_150 or pd.options.mode.copy_on_write is False,
+    not PANDAS_GT_150 or (not PANDAS_GT_300 and pd.options.mode.copy_on_write is False),
     reason="df.iloc[:0] does not keep the series attrs without CoW",
 )
 def test_attrs_series_in_dataframes():
