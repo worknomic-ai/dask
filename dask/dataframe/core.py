@@ -3930,7 +3930,7 @@ Dask Name: {name}, {layers}""".format(
         """
         if inplace:
             warnings.warn(
-                "The argument 'inplace' is deprecated and will be removed in a future version.",
+                "The 'inplace' argument is deprecated and will be removed in a future version.",
                 FutureWarning,
                 stacklevel=2,
             )
