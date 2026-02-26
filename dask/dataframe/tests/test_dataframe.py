@@ -30,6 +30,7 @@ from dask.dataframe._compat import (
     PANDAS_GT_150,
     PANDAS_GT_200,
     PANDAS_GT_210,
+    PANDAS_GT_300,
     tm,
 )
 from dask.dataframe._pyarrow import to_pyarrow_string
@@ -5580,7 +5581,7 @@ def test_attrs_series():
 
 
 @pytest.mark.xfail(
-    not PANDAS_GT_150 or pd.options.mode.copy_on_write is False,
+    not PANDAS_GT_150 or (not PANDAS_GT_300 and pd.options.mode.copy_on_write is False),
     reason="df.iloc[:0] does not keep the series attrs without CoW",
 )
 def test_attrs_series_in_dataframes():
