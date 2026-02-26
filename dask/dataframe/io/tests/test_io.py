@@ -840,7 +840,7 @@ def test_from_dask_array_index_dtype():
 
     df = pd.DataFrame(
         {
-            "date": pd.date_range("2019-01-01", periods=10, freq="1T"),
+            "date": pd.date_range("2019-01-01", periods=10, freq="1min"),
             "val1": list(range(10)),
         }
     )
@@ -1078,3 +1078,14 @@ def test_from_dict_backends(backend):
         # Check from_dict classmethod
         got_classmethod = got.from_dict(data, npartitions=2)
         assert_eq(expected, got_classmethod)
+
+
+def test_from_pandas_immutability():
+    df = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6]})
+    ddf = dd.from_pandas(df, npartitions=2)
+
+    # Modify original pandas dataframe
+    df.iloc[0, 0] = 100
+
+    computed = ddf.compute()
+    assert computed.iloc[0, 0] == 1
