@@ -567,7 +567,10 @@ def takes_multiple_arguments(func, varargs=True):
 
 def get_named_args(func) -> list[str]:
     """Get all non ``*args/**kwargs`` arguments for a function"""
-    s = inspect.signature(func)
+    try:
+        s = inspect.signature(func)
+    except (ValueError, TypeError):
+        return []
     return [
         n
         for n, p in s.parameters.items()
