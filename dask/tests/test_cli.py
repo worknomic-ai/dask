@@ -135,3 +135,37 @@ def test_repeated_name_registration_warn():
     _register_command_ep(dummy_cli_2, one)
     with pytest.warns(UserWarning, match="While registering the command with name"):
         _register_command_ep(dummy_cli_2, two)
+
+
+def test_register_command_ep_error():
+    from dask.cli import _register_command_ep
+
+    class BrokenEntryPoint:
+        def __init__(self, name):
+            self.name = name
+
+        def load(self):
+            raise Exception("Major failure")
+
+    entry_point = BrokenEntryPoint(name="broken")
+
+    with pytest.warns(
+        UserWarning, match="Failed to load CLI entry point 'broken': Major failure"
+    ):
+        _register_command_ep(dummy_cli_2, entry_point)
+
+
+def test_run_cli_with_broken_entry_point():
+    from unittest.mock import MagicMock, patch
+
+    from dask.cli import run_cli
+
+    broken_ep = MagicMock()
+    broken_ep.name = "broken"
+    broken_ep.load.side_effect = Exception("Major failure")
+
+    with patch("importlib_metadata.entry_points", return_value=[broken_ep]):
+        with patch("dask.cli.cli") as mock_cli:
+            with pytest.warns(UserWarning, match="Failed to load CLI entry point 'broken'"):
+                run_cli()
+            mock_cli.assert_called_once()
