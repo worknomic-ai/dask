@@ -24,5 +24,14 @@ def test_astype_categorical_metadata():
     print(f"Known categories (dict): {ddf_unknown_dict.a.cat.known}")
     assert ddf_unknown_dict.a.cat.known == False
 
+    # Mixed types dict
+    pdf2 = pd.DataFrame({"a": [1, 2, 3], "b": [4.0, 5.0, 6.0]})
+    ddf2 = dd.from_pandas(pdf2, npartitions=2)
+    ddf2_new = ddf2.astype({"a": "category", "b": "int64"})
+    print(f"Mixed DTypes: {ddf2_new.dtypes}")
+    assert ddf2_new.a.dtype == "category"
+    assert ddf2_new.b.dtype == "int64"
+    assert ddf2_new.a.cat.known == False
+
 if __name__ == "__main__":
     test_astype_categorical_metadata()
