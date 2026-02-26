@@ -3928,6 +3928,13 @@ Dask Name: {name}, {layers}""".format(
         --------
         pandas.Series.rename
         """
+        if inplace:
+            warnings.warn(
+                "The 'inplace' argument is deprecated and will be removed in a future version.",
+                FutureWarning,
+                stacklevel=2,
+            )
+
         from pandas.api.types import is_dict_like, is_list_like, is_scalar
 
         import dask.dataframe as dd
@@ -3937,11 +3944,6 @@ Dask Name: {name}, {layers}""".format(
             and not is_dict_like(index)
             and not isinstance(index, dd.Series)
         ):
-            if inplace:
-                warnings.warn(
-                    "'inplace' argument for dask series will be removed in future versions",
-                    PendingDeprecationWarning,
-                )
             res = self if inplace else self.copy()
             res.name = index
         else:
