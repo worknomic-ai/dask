@@ -260,6 +260,8 @@ def from_pandas(
     if not has_parallel_type(data):
         raise TypeError("Input must be a pandas DataFrame or Series.")
 
+    data = data.copy()
+
     if (npartitions is None) == (chunksize is None):
         raise ValueError("Exactly one of npartitions and chunksize must be specified.")
 
