@@ -397,10 +397,29 @@ def test_rename_series_method_2():
     assert_eq(res, s.rename(lambda x: x**2))
     assert not res.known_divisions
 
-    res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
+    with pytest.warns(FutureWarning, match="inplace"):
+        res = ds.rename(lambda x: x**2, inplace=True, sorted_index=True)
     assert res is ds
     s.rename(lambda x: x**2, inplace=True)
     assert_eq(ds, s)
+
+
+def test_series_rename_inplace_warning():
+    s = pd.Series([1, 2, 3], name="x")
+    ds = dd.from_pandas(s, npartitions=2)
+
+    # Test renaming series name with scalar
+    with pytest.warns(FutureWarning, match="inplace"):
+        ds.rename("y", inplace=True)
+    assert ds.name == "y"
+
+    # Test renaming index with dict
+    with pytest.warns(FutureWarning, match="inplace"):
+        ds.rename({0: 10, 1: 20, 2: 30}, inplace=True)
+
+    # Test renaming index with callable
+    with pytest.warns(FutureWarning, match="inplace"):
+        ds.rename(lambda x: x + 1, inplace=True)
 
 
 @pytest.mark.parametrize(
