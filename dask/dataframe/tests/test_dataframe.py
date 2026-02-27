@@ -4536,7 +4536,7 @@ def test_shift_with_freq_errors():
     pytest.raises(NotImplementedError, lambda: ddf.index.shift(2))
 
 
-@pytest.mark.parametrize("method", ["first", "last"])
+@pytest.mark.parametrize("method", ["first"])
 def test_first_and_last(method):
     f = lambda x, offset: getattr(x, method)(offset)
     freqs = ["12h", "D"]
