@@ -378,6 +378,23 @@ def test_refresh():
     assert config == {"a": 1, "c": 3}
 
 
+def test_update_defaults_priority():
+    defaults = []
+    config = {}
+
+    update_defaults({"a": 1}, config=config, defaults=defaults)
+    assert config == {"a": 1}
+
+    # New default overrides old default
+    update_defaults({"a": 2}, config=config, defaults=defaults)
+    assert config == {"a": 2}
+
+    # User config overrides default
+    config["a"] = 3
+    update_defaults({"a": 4}, config=config, defaults=defaults)
+    assert config == {"a": 3}
+
+
 @pytest.mark.parametrize(
     "inp,out",
     [
