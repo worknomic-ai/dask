@@ -484,7 +484,7 @@ def refresh(
     config.clear()
 
     for d in defaults:
-        update(config, d, priority="old")
+        update(config, d, priority="new")
 
     update(config, collect(**kwargs))
 
@@ -560,6 +560,37 @@ def rename(aliases: Mapping, config: dict = config) -> None:
     set(new, config=config)
 
 
+def _update_with_default(config: dict, new: Mapping, old_defaults: Mapping) -> None:
+    for k, v in new.items():
+        k_config = canonical_name(k, config)
+        k_old = canonical_name(k, old_defaults) if isinstance(old_defaults, Mapping) else k
+
+        if isinstance(v, Mapping):
+            if k_config not in config or config[k_config] is None:
+                config[k_config] = {}
+
+            sub_old = (
+                old_defaults.get(k_old, {})
+                if isinstance(old_defaults, Mapping)
+                else {}
+            )
+            if not isinstance(sub_old, Mapping):
+                sub_old = {}
+
+            _update_with_default(config[k_config], v, sub_old)
+        else:
+            if k_config not in config:
+                config[k_config] = v
+            else:
+                old_val = (
+                    old_defaults.get(k_old, no_default)
+                    if isinstance(old_defaults, Mapping)
+                    else no_default
+                )
+                if config[k_config] == old_val:
+                    config[k_config] = v
+
+
 def update_defaults(
     new: Mapping, config: dict = config, defaults: list[Mapping] = defaults
 ) -> None:
@@ -571,8 +602,9 @@ def update_defaults(
     2.  Updates the global config with the new configuration
         prioritizing older values over newer ones
     """
+    current_defaults = merge(*defaults)
     defaults.append(new)
-    update(config, new, priority="old")
+    _update_with_default(config, new, current_defaults)
 
 
 def expand_environment_variables(config: Any) -> Any:
